@@ -1,0 +1,16 @@
+node_modules/
+
+# Downloaded media (yours, keep private)
+downloads/
+
+# Browser profile with your TikTok login cookies
+.tiktok-profile/
+
+# Debug dumps
+debug/
+test/.tmp-*/
+*.log
+
+dist/
+ui-*.tmp.*
+*.tmp.png

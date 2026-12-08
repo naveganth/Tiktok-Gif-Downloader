@@ -1,0 +1,60 @@
+{
+  "name": "tiktok-dm-media-downloader",
+  "version": "1.1.1",
+  "private": true,
+  "type": "module",
+  "main": "app/main.cjs",
+  "productName": "TikTok DM Downloader",
+  "description": "Download images, GIFs and videos from your own TikTok direct messages.",
+  "author": "Local",
+  "scripts": {
+    "start": "electron .",
+    "app": "electron .",
+    "cli": "node download-dms.js",
+    "chrome": "node scripts/start-chrome.mjs",
+    "test": "node --test",
+    "test:mock": "node scripts/mock-integration.mjs",
+    "dist": "electron-builder --win portable",
+    "dist:installer": "electron-builder --win nsis"
+  },
+  "dependencies": {
+    "jszip": "^3.10.2",
+    "playwright": "^1.56.0",
+    "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "build": {
+    "appId": "com.local.tiktokdmdownloader",
+    "productName": "TikTok DM Downloader",
+    "asar": false,
+    "npmRebuild": false,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "app/**/*",
+      "cookies.js",
+      "download-dms.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "TikTok-DM-Downloader-${version}.exe"
+    }
+  }
+}

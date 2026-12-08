@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src https: data: file: http://127.0.0.1:*; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TikTok DM Downloader</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v7A2.5 2.5 0 0 1 17.5 17H9l-4 3v-3H6.5A2.5 2.5 0 0 1 4 14.5z" />
+            <path d="M8.5 9.5h7M8.5 12.5h4.5" />
+          </svg>
+        </div>
+        <div>
+          <h1>TikTok DM Downloader</h1>
+          <p class="subtitle">Back up images, GIFs and videos from your own direct messages.</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <span id="connection-badge" class="badge">Not connected</span>
+        <span id="version" class="version"></span>
+      </div>
+    </header>
+
+    <div id="job-bar" class="job-bar hidden" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span id="job-text">Working…</span>
+      <button id="cancel-job" class="btn small ghost">Cancel</button>
+    </div>
+
+    <nav class="app-tabs" role="tablist" aria-label="App sections">
+      <button class="app-tab active" data-tab="download" role="tab" aria-selected="true">
+        Download
+      </button>
+      <button class="app-tab" data-tab="stickers" role="tab" aria-selected="false">
+        Sticker Maker
+      </button>
+    </nav>
+
+    <section id="tab-download" class="tab-panel active" role="tabpanel">
+    <main class="layout">
+      <section id="browser-card" class="card">
+        <div class="card-head">
+          <h2><span class="step">1</span> Browser</h2>
+          <span id="browser-status" class="status muted">Choose a window</span>
+        </div>
+
+        <p class="hint">
+          Reuse a debuggable Chrome window below, or open the app's own persistent TikTok browser.
+          Chrome does not allow attaching to a normal open tab; use “Use my Chrome profile” to copy
+          your normal Chrome login into the app's browser (the app will ask before closing Chrome).
+        </p>
+        <p id="profile-line" class="profile-line"></p>
+
+        <div class="actions wrap">
+          <button id="refresh-browsers" class="btn ghost">Refresh windows</button>
+          <button id="open-app-browser" class="btn primary">Open TikTok browser</button>
+          <button id="import-chrome" class="btn ghost small">Use my Chrome profile</button>
+          <button id="paste-cookies" class="btn ghost small">Paste cookies…</button>
+          <button id="choose-profile" class="btn ghost small">Profile folder…</button>
+        </div>
+
+        <div id="browser-list" class="browser-list" aria-live="polite"></div>
+
+        <div id="login-banner" class="banner hidden">
+          <div class="banner-copy">
+            <strong id="login-title">Sign in to TikTok</strong>
+            <p id="login-text" class="muted"></p>
+            <div id="login-alternatives" class="login-alternatives hidden">
+              <p class="alt-label">Other ways in — retrying only makes the block longer:</p>
+              <ol>
+                <li>
+                  <strong>Reuse a Chrome login.</strong> Click <em>Copy my Chrome login</em> below.
+                  If several Chrome profiles are signed in to TikTok, pick yours (for example
+                  <em>Navegante</em>). No new login attempt is made and no phone is needed.
+                </li>
+                <li>
+                  <strong>Paste cookies.</strong> Click <em>Paste cookies…</em> and paste the
+                  <code>Cookie</code> header copied from a signed-in TikTok request, or a cookie
+                  extension's JSON export. No new login attempt is made.
+                </li>
+                <li>
+                  <strong>Wait 30–60 minutes</strong> (sometimes longer), then sign in once with your
+                  password or phone number. The block is set by TikTok, usually per account and IP
+                  address.
+                </li>
+                <li>
+                  <strong>Change network.</strong> If you cannot wait, a phone hotspot gives TikTok a
+                  different IP address.
+                </li>
+              </ol>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="login-import-chrome" class="btn small primary">
+              Copy my Chrome login
+            </button>
+            <button id="login-paste-cookies" class="btn small ghost">Paste cookies…</button>
+            <button id="focus-browser" class="btn small ghost">Show browser</button>
+            <button id="retry-session" class="btn small primary">Retry</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="conversations-card" class="card disabled">
+        <div class="card-head">
+          <h2><span class="step">2</span> Conversations</h2>
+          <span id="conversations-status" class="status muted">Not loaded</span>
+        </div>
+
+        <div class="actions wrap">
+          <button id="load-conversations" class="btn primary">Load conversations</button>
+          <button id="select-all-conversations" class="btn ghost" disabled>Select all</button>
+          <button id="clear-conversations" class="btn ghost" disabled>Clear</button>
+          <input
+            id="conversation-search"
+            class="input"
+            type="search"
+            placeholder="Search conversations"
+            disabled
+          />
+        </div>
+
+        <div id="conversation-list" class="conversation-list placeholder">
+          Load your conversations to choose who to download from.
+        </div>
+        <div class="selection-line">
+          <span id="conversation-count">0 selected</span>
+        </div>
+      </section>
+
+      <section id="media-card" class="card disabled">
+        <div class="card-head">
+          <h2><span class="step">3</span> Media</h2>
+          <span id="media-status" class="status muted">Not scanned</span>
+        </div>
+
+        <div class="actions wrap">
+          <button id="scan-media" class="btn primary" disabled>Find media</button>
+          <div class="filters" role="group" aria-label="Filter media">
+            <button class="filter active" data-filter="all" type="button">All</button>
+            <button class="filter" data-filter="image" type="button">Images</button>
+            <button class="filter" data-filter="gif" type="button">GIFs / WebP</button>
+            <button class="filter" data-filter="video" type="button">Videos</button>
+          </div>
+          <button id="select-all-media" class="btn ghost" disabled>Select visible</button>
+          <button id="clear-media" class="btn ghost" disabled>Clear</button>
+        </div>
+
+        <div id="media-progress" class="progress hidden">
+          <div class="progress-track"><span></span></div>
+          <span class="progress-text"></span>
+        </div>
+
+        <div id="media-list" class="media-grid placeholder">
+          Choose conversations, then click “Find media”.
+        </div>
+        <div class="selection-line">
+          <span id="media-count">0 selected</span>
+        </div>
+      </section>
+
+      <section id="download-card" class="card disabled">
+        <div class="card-head">
+          <h2><span class="step">4</span> Save</h2>
+          <span id="download-status" class="status muted">Choose a folder</span>
+        </div>
+
+        <div class="save-row">
+          <div id="save-path" class="save-path" title="No folder selected">No folder selected</div>
+          <button id="choose-folder" class="btn ghost">Browse…</button>
+        </div>
+
+        <div class="actions">
+          <button id="download-selected" class="btn primary" disabled>Download selected</button>
+          <button id="open-folder" class="btn ghost" disabled>Open folder</button>
+        </div>
+
+        <div id="download-progress" class="progress hidden">
+          <div class="progress-track"><span></span></div>
+          <span class="progress-text"></span>
+        </div>
+
+        <div id="log" class="log" aria-live="polite"></div>
+      </section>
+    </main>
+    </section>
+
+    <section id="tab-stickers" class="tab-panel" role="tabpanel">
+      <main class="layout">
+        <section class="card">
+          <div class="card-head">
+            <h2><span class="step">1</span> Source files</h2>
+            <span id="sticker-source-status" class="status muted">No files</span>
+          </div>
+
+          <p class="hint">
+            Add images, GIFs or animated WebP files. Each sticker is resized to 512×512,
+            with transparent padding (or cropped to square). WhatsApp limits static stickers
+            to 100 KB; animated stickers to 500 KB and 10 seconds.
+          </p>
+
+          <div class="actions wrap">
+            <button id="sticker-add-files" class="btn primary">Add files</button>
+            <button id="sticker-add-folder" class="btn ghost">Add folder</button>
+            <button id="sticker-add-downloaded" class="btn ghost">Add from TikTok downloads</button>
+            <button id="sticker-clear" class="btn ghost">Clear</button>
+          </div>
+
+          <div id="downloaded-picker" class="downloaded-picker hidden">
+            <div class="picker-head">
+              <div>
+                <strong>Downloaded media</strong>
+                <span id="downloaded-summary" class="muted"></span>
+              </div>
+              <button id="downloaded-close" class="btn small ghost">Close</button>
+            </div>
+
+            <div class="picker-tools">
+              <input
+                id="downloaded-search"
+                class="input"
+                type="search"
+                placeholder="Search conversation or file"
+              />
+              <button id="downloaded-select-all" class="btn small ghost">Select all</button>
+              <button id="downloaded-select-none" class="btn small ghost">Clear</button>
+              <button id="downloaded-add" class="btn small primary" disabled>Add selected</button>
+              <span id="downloaded-count" class="muted"></span>
+            </div>
+
+            <div id="downloaded-list" class="downloaded-list placeholder">Loading…</div>
+          </div>
+
+          <div id="sticker-file-list" class="sticker-file-list placeholder">
+            No source files selected.
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2><span class="step">2</span> Pack</h2>
+            <span id="sticker-pack-status" class="status muted">Not converted</span>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>Pack name</span>
+              <input id="sticker-pack-name" class="input" maxlength="60" value="My Stickers" />
+            </label>
+            <label class="field">
+              <span>Author</span>
+              <input id="sticker-author" class="input" maxlength="80" value="Me" />
+            </label>
+            <label class="field">
+              <span>Image fit</span>
+              <select id="sticker-fit" class="input">
+                <option value="contain">Fit with transparent padding</option>
+                <option value="cover">Crop to square</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="actions wrap">
+            <button id="sticker-convert" class="btn primary">Make stickers</button>
+            <button id="sticker-cancel" class="btn ghost hidden">Cancel</button>
+          </div>
+
+          <div id="sticker-progress" class="progress hidden">
+            <div class="progress-track"><span></span></div>
+            <span class="progress-text"></span>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2><span class="step">3</span> Stickers</h2>
+            <span id="sticker-results-status" class="status muted">—</span>
+          </div>
+
+          <div class="actions wrap">
+            <button id="sticker-select-all" class="btn ghost" disabled>Select all</button>
+            <button id="sticker-select-none" class="btn ghost" disabled>Clear</button>
+          </div>
+
+          <div id="sticker-results" class="sticker-grid placeholder">
+            Convert images to preview stickers here.
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2><span class="step">4</span> Export</h2>
+            <span id="sticker-export-status" class="status muted">Choose a folder</span>
+          </div>
+
+          <div class="save-row">
+            <div id="sticker-save-path" class="save-path">No folder selected</div>
+            <button id="sticker-choose-folder" class="btn ghost">Browse…</button>
+          </div>
+
+          <div class="actions wrap">
+            <button id="sticker-export" class="btn primary" disabled>Save sticker pack</button>
+            <button id="sticker-open-folder" class="btn ghost" disabled>Open folder</button>
+          </div>
+
+          <p class="hint">
+            Produces individual 512×512 WebP stickers and a <code>.wastickers</code> pack.
+            Import the pack with a WhatsApp sticker app on your phone; WhatsApp itself does
+            not import sticker files directly on desktop.
+          </p>
+
+          <div id="sticker-log" class="log" aria-live="polite"></div>
+        </section>
+      </main>
+    </section>
+
+    <footer class="footer">
+      <span>Only use this with your own account and media you have permission to keep.</span>
+      <span id="footer-status" class="muted"></span>
+    </footer>
+
+    <dialog id="cookie-dialog" class="cookie-dialog">
+      <h2>Paste TikTok cookies</h2>
+      <p class="hint">
+        In the Chrome profile that is signed in to TikTok, open DevTools (F12) →
+        <strong>Network</strong> → any <code>tiktok.com</code> request → <strong>Headers</strong> →
+        Request Headers, and copy the whole <code>Cookie</code> value. A JSON export from a cookie
+        extension also works. The text must include <code>sessionid</code>,
+        <code>sessionid_ss</code> or <code>sid_tt</code>.
+      </p>
+      <textarea
+        id="cookie-input"
+        class="input cookie-input"
+        rows="5"
+        spellcheck="false"
+        placeholder="sessionid=...; sessionid_ss=...; sid_tt=..."
+      ></textarea>
+      <p class="hint danger-hint">
+        Treat these cookies like a password. They are stored only in the app's browser profile;
+        never paste someone else's.
+      </p>
+      <div class="actions">
+        <button id="cookie-cancel" class="btn ghost" type="button">Cancel</button>
+        <button id="cookie-import" class="btn primary" type="button">Import cookies</button>
+      </div>
+    </dialog>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
